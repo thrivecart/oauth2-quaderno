@@ -158,4 +158,21 @@ class Quaderno extends AbstractProvider
 
         return $this->getParsedResponse($request);
     }
+
+    /**
+     * Get the response from a request and parse it as JSON.
+     *
+     * This method provides backwards compatibility for code that expects
+     * getResponse() to return parsed data (array) rather than a ResponseInterface.
+     * In league/oauth2-client v2, getResponse() returns raw ResponseInterface,
+     * so we use getParsedResponse() to get the decoded array.
+     *
+     * @param \Psr\Http\Message\RequestInterface $request
+     *
+     * @return array
+     */
+    public function getResponse($request)
+    {
+        return $this->getParsedResponse($request);
+    }
 }
