@@ -7,6 +7,7 @@ use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessToken;
 use League\OAuth2\Client\Tool\BearerAuthorizationTrait;
 use Psr\Http\Message\ResponseInterface;
+use UnexpectedValueException;
 
 class Quaderno extends AbstractProvider
 {
@@ -79,10 +80,28 @@ class Quaderno extends AbstractProvider
      *
      * @throws IdentityProviderException
      */
+    protected function parseResponse(ResponseInterface $response)
+    {
+        try {
+            return parent::parseResponse($response);
+        } catch (UnexpectedValueException $e) {
+            if ($response->getStatusCode() < 400) {
+                throw $e;
+            }
+
+            throw new IdentityProviderException(
+                $response->getReasonPhrase(),
+                $response->getStatusCode(),
+                $response
+            );
+        }
+    }
+
     protected function checkResponse(ResponseInterface $response, $data)
     {
         if ($response->getStatusCode() >= 400) {
-            if(isset($data['errors'])) {
+            $message = '';
+            if(is_array($data) && is_array($data['errors'] ?? null)) {
                 $error_string = array();
                 foreach($data['errors'] as $k => $v) {
                     if(is_array($v)) {
@@ -91,18 +110,13 @@ class Quaderno extends AbstractProvider
                         $error_string[] = "{$k}: {$v}";
                     }
                 }
-                $error_string = implode('. ', $error_string);
-
-                throw new IdentityProviderException(
-                    $error_string ?: $response->getReasonPhrase(),
-                    $response->getStatusCode(),
-                    $response
-                );
-                return;
+                $message = implode('. ', $error_string);
+            } elseif(is_array($data) && is_string($data['error'] ?? null)) {
+                $message = $data['error'];
             }
 
             throw new IdentityProviderException(
-                $data['error'] ?: $response->getReasonPhrase(),
+                $message ?: $response->getReasonPhrase(),
                 $response->getStatusCode(),
                 $response
             );
