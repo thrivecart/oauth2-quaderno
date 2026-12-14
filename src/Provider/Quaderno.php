@@ -158,4 +158,5 @@ class Quaderno extends AbstractProvider
 
         return $this->getParsedResponse($request);
     }
+
 }
